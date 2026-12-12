@@ -50,7 +50,7 @@ class GeminiService {
     if (!subject || subject.trim().length === 0) {
       throw new Error('Subject cannot be empty.');
     }
-    if (timeframeDays < 1 || timeframeDays > 365) {
+    if (!Number.isInteger(timeframeDays) || timeframeDays < 1 || timeframeDays > 365) {
       throw new Error('Timeframe must be between 1 and 365 days.');
     }
     if (!['Beginner', 'Intermediate', 'Advanced'].includes(currentLevel)) {
@@ -188,9 +188,9 @@ Generate a highly personalized, practical study plan for ${currentLevel} learner
 
     // Validate and coerce the structure
     const studyPlan: StudyPlan = {
-      subject: typeof obj['subject'] === 'string' ? obj['subject'] : subject,
-      timeframeDays: typeof obj['timeframeDays'] === 'number' ? obj['timeframeDays'] : timeframeDays,
-      currentLevel: this.validateLevel(obj['currentLevel']) ?? currentLevel,
+      subject,
+      timeframeDays,
+      currentLevel,
       overallGoal: typeof obj['overallGoal'] === 'string' ? obj['overallGoal'] : `Master ${subject} in ${timeframeDays} days`,
       weeklyMilestones: Array.isArray(obj['weeklyMilestones'])
         ? (obj['weeklyMilestones'] as unknown[]).filter((m): m is string => typeof m === 'string')
@@ -202,18 +202,12 @@ Generate a highly personalized, practical study plan for ${currentLevel} learner
       generatedAt: new Date().toISOString(),
     };
 
-    if (studyPlan.dailyPlans.length === 0) {
-      throw new Error('AI generated a study plan with no daily plans. Please try again.');
+    if (studyPlan.dailyPlans.length !== timeframeDays ||
+        studyPlan.dailyPlans.some((plan, index) => plan.day !== index + 1 || plan.tasks.length === 0)) {
+      throw new Error('AI generated an incomplete or invalid study plan. Please try again.');
     }
 
     return studyPlan;
-  }
-
-  private validateLevel(level: unknown): DifficultyLevel | null {
-    if (level === 'Beginner' || level === 'Intermediate' || level === 'Advanced') {
-      return level;
-    }
-    return null;
   }
 
   private validateDailyPlans(rawPlans: unknown): DailyPlan[] {

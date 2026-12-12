@@ -16,6 +16,14 @@ export const generateStudyPlan = async (
   next: NextFunction
 ): Promise<void> => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        message: 'Request body must be a JSON object.',
+      });
+      return;
+    }
     const { subject, timeframeDays, currentLevel } = req.body;
 
     // ── Input Validation ──────────────────────────────────────────────────────

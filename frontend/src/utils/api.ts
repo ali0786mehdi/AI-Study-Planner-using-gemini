@@ -5,7 +5,10 @@ import type { StudyPlanRequest, StudyPlan, ApiResponse } from '../types';
 // ─────────────────────────────────────────────────────────────────────────────
 
 
-const BASE_URL = import.meta.env['VITE_API_URL'] ?? 'https://ai-study-planner-using-gemini-production.up.railway.app';
+const configuredBaseUrl = import.meta.env['VITE_API_URL']?.trim();
+const BASE_URL = (configuredBaseUrl || (import.meta.env.DEV
+  ? 'http://localhost:5000'
+  : 'https://ai-study-planner-using-gemini-production.up.railway.app')).replace(/\/+$/, '');
 
 /**
  * Network-safe fetch wrapper with typed response, timeout, and error handling.
@@ -28,8 +31,6 @@ async function apiFetch<T>(
       },
     });
 
-    clearTimeout(timeoutId);
-
     // Parse JSON regardless of status code to get error messages
     const data = await response.json() as ApiResponse<T>;
 
@@ -43,8 +44,6 @@ async function apiFetch<T>(
 
     return data;
   } catch (error: unknown) {
-    clearTimeout(timeoutId);
-
     if (error instanceof DOMException && error.name === 'AbortError') {
       return {
         success: false,
@@ -67,6 +66,8 @@ async function apiFetch<T>(
       error: 'UnknownError',
       message,
     };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
