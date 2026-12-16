@@ -1,115 +1,31 @@
-# AI Study Planner 🧠
+# AI Study Planner
 
-A production-ready, full-stack MERN application that generates personalized AI-powered study plans using Google Gemini 2.5 Flash.
+Enter a subject, a timeframe of 1–365 days and a starting level. The Express API validates the request and asks Gemini for daily tasks and weekly milestones. The React app displays the plan. This version has no user accounts or database.
 
-## Tech Stack
+## Run locally
 
-- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS
-- **Backend**: Node.js + Express + TypeScript (strict mode)
-- **AI**: Google Generative AI SDK (Gemini 2.5 Flash)
-- **Dev**: Concurrently (runs both servers from root)
+Use Node.js 22 and npm. From the repository root run the following commands.
 
-## Project Structure
-
-```
-ai-study-planner/
-├── package.json              # Root — runs both servers with concurrently
-├── backend/
-│   ├── src/
-│   │   ├── index.ts          # Express entry point (port 5000)
-│   │   ├── routes/
-│   │   │   └── planner.routes.ts
-│   │   ├── controllers/
-│   │   │   └── planner.controller.ts
-│   │   ├── services/
-│   │   │   └── gemini.service.ts
-│   │   ├── models/           # Future MongoDB models
-│   │   └── types/
-│   │       └── index.ts
-│   ├── tsconfig.json         # Strict TypeScript config
-│   └── .env                  # ⚠️ Add your GEMINI_API_KEY here
-└── frontend/
-    ├── src/
-    │   ├── App.tsx
-    │   ├── components/
-    │   │   ├── PlannerForm.tsx
-    │   │   ├── Dashboard.tsx
-    │   │   ├── LoadingSkeleton.tsx
-    │   │   └── ErrorBanner.tsx
-    │   ├── utils/
-    │   │   └── api.ts
-    │   └── types/
-    │       └── index.ts
-    ├── tailwind.config.js
-    └── postcss.config.js
-```
-
-## Quick Start
-
-### 1. Configure your Gemini API Key
-
-```bash
-# Edit backend/.env and add your API key
-GEMINI_API_KEY=your_actual_key_here
-```
-
-Get a free key at [Google AI Studio](https://aistudio.google.com/app/apikey).
-
-### 2. Install all dependencies
-
-```bash
+```sh
 npm run install:all
+cp backend/.env.example backend/.env
 ```
 
-### 3. Start development (both servers)
+Set `GEMINI_API_KEY` in `backend/.env`. Set `GEMINI_MODEL` to a model available to your account if the default in [the Gemini service](backend/src/services/gemini.service.ts) is unavailable. Keep the key on the server.
 
-```bash
-npm run dev
+Run `npm run dev` and open [the frontend](http://localhost:5173). The API listens on port 5000 by default. Set `VITE_API_URL` for a different server.
+
+## Verify the API
+
+```sh
+curl http://localhost:5000/api/health
+curl -i -H 'Content-Type: application/json' -d '{}' http://localhost:5000/api/planner/generate
 ```
 
-- **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:5000
+The health check should return 200 and the empty request should return 400 before any model call. Neither check confirms model availability. To generate a plan, send a request like this to `POST /api/planner/generate`.
 
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/health` | Server health check |
-| `GET` | `/api/planner/health` | Planner service status |
-| `POST` | `/api/planner/generate` | Generate AI study plan |
-
-### POST `/api/planner/generate`
-
-**Request Body:**
 ```json
-{
-  "subject": "Machine Learning",
-  "timeframeDays": 30,
-  "currentLevel": "Beginner"
-}
+{"subject":"Machine Learning","timeframeDays":7,"currentLevel":"Beginner"}
 ```
 
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "subject": "Machine Learning",
-    "overallGoal": "...",
-    "dailyPlans": [...],
-    "weeklyMilestones": [...],
-    "tips": [...]
-  }
-}
-```
-
-## Features
-
-- ✅ Strict TypeScript (both frontend and backend)
-- ✅ Glassmorphism dark UI (Vercel/Linear aesthetic)
-- ✅ Interactive daily task cards with completion tracking
-- ✅ Timeline & Overview grid views
-- ✅ Animated loading skeleton during AI generation
-- ✅ Graceful error handling (network, API, validation)
-- ✅ Modular architecture ready for MongoDB integration
-- ✅ SEO-optimized frontend
+Build each part with `npm run build --prefix backend` and `npm run build --prefix frontend`.
