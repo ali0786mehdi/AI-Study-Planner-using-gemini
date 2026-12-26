@@ -36,8 +36,9 @@ function formatMinutes(minutes: number): string {
 // Task Card
 // ─────────────────────────────────────────────────────────────────────────────
 
-const TaskCard: React.FC<{ task: DailyTask; index: number }> = ({ task, index }) => {
-  const [done, setDone] = useState(false);
+const TaskCard: React.FC<{ task: DailyTask; index: number; done: boolean; onToggle: () => void }> = ({
+  task, index, done, onToggle,
+}) => {
   const resourceConfig = RESOURCE_TYPE_CONFIG[task.resourceType];
   const priorityConfig = PRIORITY_CONFIG[task.priority];
 
@@ -48,7 +49,17 @@ const TaskCard: React.FC<{ task: DailyTask; index: number }> = ({ task, index })
           ? 'border-slate-700/30 bg-slate-800/20 opacity-60'
           : `border-slate-700/40 bg-slate-800/40 hover:bg-slate-800/60 hover:border-slate-600/60`
       }`}
-      onClick={() => setDone(prev => !prev)}
+      role="checkbox"
+      aria-label={task.title}
+      aria-checked={done}
+      tabIndex={0}
+      onClick={onToggle}
+      onKeyDown={(event) => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          onToggle();
+        }
+      }}
     >
       {/* Checkbox */}
       <div className="flex-shrink-0 mt-0.5">
@@ -93,17 +104,25 @@ const TaskCard: React.FC<{ task: DailyTask; index: number }> = ({ task, index })
 // Day Card
 // ─────────────────────────────────────────────────────────────────────────────
 
-const DayCard: React.FC<{ plan: DailyPlan; isExpanded: boolean; onToggle: () => void }> = ({
+const DayCard: React.FC<{
+  plan: DailyPlan;
+  isExpanded: boolean;
+  onToggle: () => void;
+  completedTasks: ReadonlySet<string>;
+  onToggleTask: (key: string) => void;
+}> = ({
   plan,
   isExpanded,
   onToggle,
+  completedTasks,
+  onToggleTask,
 }) => {
   const formattedDate = plan.date
     ? new Date(plan.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
     : `Day ${plan.day}`;
 
   return (
-    <div className="glass-card rounded-2xl overflow-hidden transition-all duration-300">
+    <div data-day={plan.day} className="glass-card rounded-2xl overflow-hidden transition-all duration-300">
       {/* Day Header */}
       <button
         onClick={onToggle}
@@ -139,9 +158,15 @@ const DayCard: React.FC<{ plan: DailyPlan; isExpanded: boolean; onToggle: () => 
       {isExpanded && (
         <div className="px-5 pb-5 space-y-3 border-t border-slate-700/40 pt-4">
           <p className="text-sm text-slate-400 italic mb-3">🎯 {plan.dailyGoal}</p>
-          {plan.tasks.map((task, i) => (
-            <TaskCard key={task.taskId} task={task} index={i} />
-          ))}
+          {plan.tasks.map((task, i) => {
+            // Model-provided IDs can be missing or duplicated. The day and
+            // position uniquely identify a task within this immutable plan.
+            const key = `${plan.day}:${i}`;
+            return (
+              <TaskCard key={key} task={task} index={i}
+                done={completedTasks.has(key)} onToggle={() => onToggleTask(key)} />
+            );
+          })}
         </div>
       )}
     </div>
@@ -160,6 +185,16 @@ interface DashboardProps {
 export const Dashboard: React.FC<DashboardProps> = ({ plan, onReset }) => {
   const [expandedDays, setExpandedDays] = useState<Set<number>>(new Set([1])); // Day 1 open by default
   const [view, setView] = useState<'timeline' | 'overview'>('timeline');
+  const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set());
+
+  const toggleTask = (key: string) => {
+    setCompletedTasks(previous => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   const toggleDay = (day: number) => {
     setExpandedDays(prev => {
@@ -291,6 +326,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ plan, onReset }) => {
               plan={dayPlan}
               isExpanded={expandedDays.has(dayPlan.day)}
               onToggle={() => toggleDay(dayPlan.day)}
+              completedTasks={completedTasks}
+              onToggleTask={toggleTask}
             />
           ))}
         </div>
